@@ -47,9 +47,22 @@
   });
   const pricing = { technical: { name: 'Technical plans' }, interior: { name: 'Interior design' }, renovation: { name: 'Turnkey renovation' } };
   const area = $('#area'), service = $('#package'), output = $('#estimate-output'), description = $('#estimate-description');
+  // Only recognized calculator services can be selected by a deep link.
+  const linkedService = new URLSearchParams(window.location.search).get('service');
+  if (Object.hasOwn(pricing, linkedService)) service.value = linkedService;
+  const calculatorNote = $('.calculator-note');
+  const defaultCalculatorNote = calculatorNote.textContent;
+  const interiorDetails = document.querySelectorAll('[data-interior-only]');
   const euro = value => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(value);
   let currentEstimate = '';
   const calculate = () => {
+    interiorDetails.forEach(el => { el.hidden = service.value !== 'interior'; });
+    const note = service.value === 'renovation'
+      ? t('Indicative starting budget for turnkey renovation, not a quote. Site condition, materials, scope and taxes can affect the final price.', 'Buxhet orientues fillestar për rikonstruksion çelësa në dorë, jo ofertë. Gjendja e objektit, materialet, punimet e përfshira dhe tatimet mund të ndikojnë çmimin përfundimtar.')
+      : service.value === 'technical'
+        ? t('Indicative starting fee for technical plans, not a construction or furniture cost. Final scope, taxes and exclusions are confirmed in writing.', 'Tarifë orientuese fillestare për projekt teknik, jo kosto ndërtimi apo mobilimi. Shërbimi, tatimet dhe përjashtimet konfirmohen me shkrim.')
+        : defaultCalculatorNote;
+    if (calculatorNote.textContent !== note) calculatorNote.textContent = note;
     const estimate = window.CelestiaPricing.estimate(service.value, area.value);
     output.classList.toggle('invalid-estimate', !area.validity.valid || !area.value || !estimate);
     if (!area.validity.valid || !area.value || !estimate) { output.textContent = t('Enter a valid area', 'Vendosni një sipërfaqe të vlefshme'); description.textContent = t('Use an area between 1 and 100,000 m² (up to 2 decimal places).', 'Përdorni sipërfaqe nga 1 deri në 100,000 m² (deri në 2 shifra dhjetore).'); currentEstimate = ''; return; }
